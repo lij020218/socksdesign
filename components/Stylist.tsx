@@ -13,7 +13,7 @@ type View =
 
 const message = (err: unknown) =>
   err instanceof TypeError || !(err instanceof Error)
-    ? "연결이 끊겼어요. 인터넷을 확인하고 다시 시도해 주세요."
+    ? "연결이 끊겼습니다. 인터넷을 확인하고 다시 시도해 주세요."
     : err.message;
 
 export function Stylist() {
@@ -58,7 +58,7 @@ export function Stylist() {
     try {
       photo = await preparePhoto(file);
     } catch {
-      setView({ name: "home", error: "이 파일은 열 수 없어요. JPG나 PNG 사진으로 올려 주세요." });
+      setView({ name: "home", error: "이 파일은 열 수 없습니다. JPG나 PNG 사진을 올려 주세요." });
       return;
     }
     if (signal.aborted) return;
@@ -74,7 +74,7 @@ export function Stylist() {
     }
   };
 
-  const onSample = (reading: OutfitReading) => {
+  const onLook = (reading: OutfitReading) => {
     restart();
     setSelectedId(reading.picks[0].productId);
     setView({
@@ -97,25 +97,26 @@ export function Stylist() {
 
   return (
     <>
-      <header className="top">
-        <button className="logo" onClick={goHome}>
-          러블리삭스하우스
-        </button>
-      </header>
+      {view.name !== "home" && (
+        <header className="top">
+          <button className="logo" onClick={goHome} aria-label="러블리삭스하우스 처음으로">
+            LOVELYSOCKSHOUSE
+          </button>
+        </header>
+      )}
 
-      {view.name === "home" && <Home error={view.error} onFile={onFile} onSample={onSample} />}
+      {view.name === "home" && <Home error={view.error} onFile={onFile} onLook={onLook} />}
 
       {view.name === "reading" && (
         <main className="waiting">
           <img src={view.photo} alt="올린 착장 사진" />
-          <div role="status">
-            <h1>착장을 살펴보고 있어요</h1>
-            <p>바지와 신발 사이에 어떤 양말이 좋을지 고르는 중이에요.</p>
-            <span className="knit" aria-hidden="true" />
+          <div className="stage-bar" role="status">
+            <span className="bar" aria-hidden="true" />
+            <h1>착장을 보고 있습니다</h1>
+            <button className="link" onClick={goHome}>
+              취소
+            </button>
           </div>
-          <button className="btn btn-line" onClick={goHome}>
-            취소
-          </button>
         </main>
       )}
 

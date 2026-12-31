@@ -1,36 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { findProduct } from "@/lib/catalog";
-import { SAMPLES } from "@/lib/samples";
+import { findProduct, productImage } from "@/lib/catalog";
+import { LOOKS } from "@/lib/samples";
 import type { OutfitReading } from "@/lib/types";
-import { WornLegs } from "./SockArt";
+import { Studio3D } from "./Studio3D";
 
-const PARADE = ["pink-heart", "sky-stripe", "forest-argyle", "white-sport", "mustard-stripe", "lilac-check"].map(
+const RUNWAY = ["rib-red", "sport-white", "argyle-mono", "stripe-grey", "marl-charcoal", "rib-ecru"].map(
   (id) => findProduct(id)!,
 );
 
 interface Props {
   error: string | null;
   onFile: (file: File) => void;
-  onSample: (reading: OutfitReading) => void;
+  onLook: (reading: OutfitReading) => void;
 }
 
-export function Home({ error, onFile, onSample }: Props) {
+export function Home({ error, onFile, onLook }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [turn, setTurn] = useState(0);
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setTurn((n) => (n + 1) % PARADE.length), 1700);
+    const t = setInterval(() => {
+      if (!document.hidden && window.scrollY < innerHeight) setTurn((n) => (n + 1) % RUNWAY.length);
+    }, 4200);
     return () => clearInterval(t);
   }, []);
 
   return (
     <main
       className="home"
-      data-dragging={dragging}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -45,68 +46,69 @@ export function Home({ error, onFile, onSample }: Props) {
         if (file) onFile(file);
       }}
     >
-      <section className="home-copy">
-        <h1>
-          오늘 뭐
-          <br />
-          입었어요?
+      <section className="hero" data-dragging={dragging}>
+        <h1 className="wordmark" aria-label="러블리삭스하우스">
+          <span>LOVELY</span>
+          <span>SOCKS</span>
+          <span>HOUSE</span>
         </h1>
-        <p className="lead">
-          착장 사진을 보내주면 어울리는 양말 세 켤레를 골라 신은 모습까지 보여드려요.
-        </p>
-        <input
-          ref={input}
-          type="file"
-          accept="image/*"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) onFile(file);
-          }}
+        <Studio3D
+          framing="hero"
+          look={RUNWAY[turn]}
+          spin
+          label={RUNWAY[turn].name}
+          fallback={productImage(RUNWAY[turn])}
         />
-        <button className="btn btn-main" onClick={() => input.current?.click()}>
-          착장 사진 올리기
-        </button>
-        {error && (
-          <p className="error" role="alert">
-            {error}
+        <div className="hero-foot">
+          <p className="hero-lead">
+            오늘의 착장을 올리면,
+            <br />
+            어울리는 양말을 골라 신겨드립니다.
           </p>
-        )}
-        <p className="fine">
-          신발까지 나온 전신 사진이 가장 좋아요. 사진은 추천을 위해 AI 서비스(OpenAI)로 전송되고, 이 사이트에는
-          저장되지 않아요.
-        </p>
+          <div className="hero-action">
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            <input
+              ref={input}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) onFile(file);
+              }}
+            />
+            <button className="btn" onClick={() => input.current?.click()}>
+              {dragging ? "여기에 놓기" : "착장 사진 올리기"}
+            </button>
+          </div>
+        </div>
       </section>
 
-      <div className="home-legs">
-        <WornLegs
-          look={PARADE[turn]}
-          bottom={{ type: "cropped", hex: "#2F5C8F" }}
-          shoes={{ type: "sneakers", hex: "#FBFAF6" }}
-          label="양말을 갈아 신는 두 다리 그림"
-        />
-      </div>
-
-      <section className="samples" aria-labelledby="samples-title">
-        <h2 id="samples-title">사진 없이 먼저 보기</h2>
-        <ul>
-          {SAMPLES.map(({ label, reading }) => (
-            <li key={label}>
-              <button onClick={() => onSample(reading)}>
-                <span className="sample-art">
-                  <WornLegs
-                    look={findProduct(reading.picks[0].productId)!}
-                    bottom={reading.bottom}
-                    shoes={reading.shoes}
-                  />
-                </span>
-                {label}
+      <section aria-labelledby="looks-title">
+        <h2 id="looks-title" className="section-title">
+          사진 없이 보기
+        </h2>
+        <ul className="looks">
+          {LOOKS.map(({ id, label, reading }) => (
+            <li key={id}>
+              <button onClick={() => onLook(reading)}>
+                <img src={`/looks/${id}.webp`} width={1200} height={1600} alt="" loading="lazy" />
+                <span>{label}</span>
               </button>
             </li>
           ))}
         </ul>
       </section>
+
+      <footer className="foot">
+        <p>발까지 나온 전신 사진이 가장 정확합니다.</p>
+        <p>사진은 추천과 착용 이미지 제작을 위해 AI 서비스(OpenAI)로 전송되며, 이 사이트에 저장되지 않습니다.</p>
+      </footer>
     </main>
   );
 }

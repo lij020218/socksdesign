@@ -6,12 +6,10 @@ export type SockPattern =
   | "sport"
   | "stripe"
   | "dot"
-  | "check"
   | "argyle"
-  | "marl"
-  | "heart";
+  | "marl";
 
-/** 양말 그림을 그리는 데 필요한 디자인 값 */
+/** 양말을 렌더링하는 데 필요한 디자인 값 */
 export interface SockLook {
   length: SockLength;
   pattern: SockPattern;
@@ -30,12 +28,13 @@ export interface Product extends SockLook {
   material: string;
   /** AI가 어울림을 판단할 때 읽는 설명 */
   styling: string;
+  /** 실제 상품 사진 경로(public 기준). 없으면 렌더링한 /products/{id}.webp */
+  photo?: string;
   /** 구매 페이지 주소. 비어 있으면 카드에 "판매 준비 중"으로 표시 */
   buyUrl?: string;
 }
 
 export type BottomType = "long" | "cropped" | "shorts" | "skirt";
-export type ShoeType = "sneakers" | "loafers" | "boots" | "sandals";
 
 export interface Pick {
   productId: string;
@@ -47,7 +46,6 @@ export interface OutfitReading {
   summary: string;
   palette: { name: string; hex: string }[];
   bottom: { type: BottomType; hex: string };
-  shoes: { type: ShoeType; hex: string };
   picks: Pick[];
 }
 

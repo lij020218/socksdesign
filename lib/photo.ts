@@ -24,7 +24,7 @@ export async function postJson<T>(url: string, body: unknown, signal: AbortSigna
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) {
-    throw new Error(data?.error ?? "결과를 받지 못했어요. 다시 시도해 주세요.");
+    throw new Error(data?.error ?? "결과를 받지 못했습니다. 다시 시도해 주세요.");
   }
   return data as T;
 }

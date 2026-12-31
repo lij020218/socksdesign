@@ -17,7 +17,7 @@ export function openai() {
   if (!process.env.OPENAI_API_KEY) {
     console.error("OPENAI_API_KEY 환경변수가 없습니다.");
     throw new UserError(
-      "아직 AI 연결이 준비되지 않았어요. 예시 착장은 바로 볼 수 있어요.",
+      "AI 연결이 아직 준비되지 않았습니다. 아래 룩은 바로 볼 수 있습니다.",
       503,
     );
   }
@@ -31,7 +31,7 @@ export function parsePhoto(value: unknown): Buffer {
     typeof value === "string" &&
     value.length < MAX_IMAGE_BYTES * 1.4 &&
     /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(value);
-  if (!m) throw new UserError("사진을 읽지 못했어요. 다른 사진으로 올려 주세요.", 400);
+  if (!m) throw new UserError("사진을 읽지 못했습니다. 다른 사진을 올려 주세요.", 400);
   return Buffer.from(m[1], "base64");
 }
 
@@ -46,12 +46,12 @@ export async function respond(run: () => Promise<unknown>) {
     console.error(err);
     if (err instanceof OpenAI.RateLimitError) {
       return Response.json(
-        { error: "지금 요청이 많아요. 잠시 뒤에 다시 시도해 주세요." },
+        { error: "지금 요청이 많습니다. 잠시 뒤 다시 시도해 주세요." },
         { status: 429 },
       );
     }
     return Response.json(
-      { error: "결과를 만들지 못했어요. 다시 시도해 주세요." },
+      { error: "결과를 만들지 못했습니다. 다시 시도해 주세요." },
       { status: 502 },
     );
   }

@@ -1,14 +1,15 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { toFile } from "openai";
 import sharp from "sharp";
-import { LENGTH_LABEL, findProduct } from "@/lib/catalog";
+import { LENGTH_LABEL, findProduct, productImage } from "@/lib/catalog";
 import { cutStrip, pasteStrip, planStrip } from "@/lib/composite";
 import { IMAGE_MODEL, UserError, openai, parsePhoto, respond } from "@/lib/openai";
-import { flatSockSvg } from "@/lib/sockArt";
 
 export const runtime = "nodejs";
 export const maxDuration = 180;
 
-const PROMPT = (length: string) => `Image 1 is a photo of an adult's lower legs and shoes. Image 2 shows a pair of socks laid flat.
+const PROMPT = (length: string) => `Image 1 is a photo of an adult's lower legs and shoes. Image 2 is the product photo of a pair of socks.
 Edit image 1 so the person is wearing the socks from image 2.
 - Match the sock color, pattern, stripe placement and knit texture of image 2 exactly. Sock height: ${length}.
 - The socks sit naturally inside the shoes, with realistic folds, and the same lighting, grain and focus as image 1.
@@ -29,7 +30,7 @@ export function POST(req: Request) {
     const top = Number(body?.region?.top);
     const bottom = Number(body?.region?.bottom);
     if (!product || !(top >= 0 && bottom <= 1 && bottom > top)) {
-      throw new UserError("착용 이미지를 만들 수 없는 요청이에요.", 400);
+      throw new UserError("착용 이미지를 만들 수 없는 요청입니다.", 400);
     }
     const client = openai();
 
@@ -41,11 +42,9 @@ export function POST(req: Request) {
 
     const [legs, sock] = await Promise.all([
       cutStrip(photo.data, strip),
-      sharp(Buffer.from(flatSockSvg(product, "ref")), { density: 220 })
-        .resize(1024, 1024, { fit: "contain", background: "#ffffff" })
-        .flatten({ background: "#ffffff" })
-        .png()
-        .toBuffer(),
+      readFile(path.join(process.cwd(), "public", productImage(product))).then((file) =>
+        sharp(file).resize(1024, 1024, { fit: "inside" }).png().toBuffer(),
+      ),
     ]);
 
     const result = await client.images.edit({
