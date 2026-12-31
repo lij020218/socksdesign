@@ -277,17 +277,18 @@ function knitMaterial(rib: boolean, length: number, map: THREE.Texture | null, c
   bump.needsUpdate = true;
   bump.repeat.set(WALES / 4, length * 5.2);
   const lum = new THREE.Color(color).getHSL({ h: 0, s: 0, l: 0 }).l;
-  return new THREE.MeshPhysicalMaterial({
+  const material = new THREE.MeshPhysicalMaterial({
     map,
     color: map ? "#fff" : color,
     bumpMap: bump,
-    bumpScale: rib ? 2.4 : 1.4,
     roughness: 0.94,
     sheen: lum < 0.2 ? 0.35 : 0.15,
     sheenRoughness: 0.6,
     sheenColor: new THREE.Color(color).lerp(new THREE.Color("#fff"), 0.35),
     side: THREE.DoubleSide,
   });
+  material.userData.relief = rib ? 0.08 : 0.034;
+  return material;
 }
 
 /* ───────────── 물체 ───────────── */
@@ -316,7 +317,9 @@ function buildSock(look: SockLook, fine: boolean) {
   };
   const probe = tube(rows, 0, 1, 2, () => 0).length;
   const cuff = CUFF_CM[look.length] / probe;
-  const body = tube(rows, cuff * 0.96, 1, 320, folds);
+  // 립 양말도 발끝은 평평한 조직으로 짭니다.
+  const toe = look.pattern === "rib" ? 1 - 4.2 / probe : 1;
+  const body = tube(rows, cuff * 0.96, toe, 320, folds);
   const map = colorMap(look, body.length, cuff, fine);
   const group = new THREE.Group();
   const bodyMesh = new THREE.Mesh(
@@ -333,12 +336,16 @@ function buildSock(look: SockLook, fine: boolean) {
     knitMaterial(true, cuffTube.length, null, look.trim ?? look.base),
   );
   group.add(bodyMesh, cuffMesh);
+  if (toe < 1) {
+    const cap = tube(rows, toe - 0.002, 1, 60, folds);
+    group.add(new THREE.Mesh(cap.geometry, knitMaterial(false, cap.length, null, look.trim ?? look.base)));
+  }
   return group;
 }
 
-function buildLeg() {
+function buildLeg(sockTop: number) {
   const rows = rowsFrom(58);
-  const leg = tube(rows, 0, 0.99, 200, () => -0.25);
+  const leg = tube(rows, 0, 0.99, 200, (_v, _a, y) => -0.85 + 0.6 * smooth(sockTop - 4, sockTop, y)); // 양말 주름에 비치지 않게 안쪽으로
   return new THREE.Mesh(
     leg.geometry,
     new THREE.MeshPhysicalMaterial({ color: "#d9d6d1", roughness: 0.55, clearcoat: 0.15, clearcoatRoughness: 0.6 }),
@@ -362,15 +369,16 @@ function clothMaterial(hex: string) {
   bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
   bump.repeat.set(110, 130);
   bump.anisotropy = 16;
-  return new THREE.MeshPhysicalMaterial({
+  const material = new THREE.MeshPhysicalMaterial({
     color: hex,
     bumpMap: bump,
-    bumpScale: 0.8,
     roughness: 0.9,
     sheen: 0.25,
     sheenColor: new THREE.Color(hex).lerp(new THREE.Color("#fff"), 0.4),
     side: THREE.DoubleSide,
   });
+  material.userData.relief = 0.016;
+  return material;
 }
 
 function buildBottom(type: Exclude<BottomType, "skirt">, hex: string) {
@@ -503,6 +511,13 @@ export function createStudio(target: HTMLCanvasElement, framing: Framing): Studi
     camera.position.set(centerX, cy + dist * Math.sin(tilt), dist * Math.cos(tilt));
     camera.lookAt(centerX, cy, 0);
     camera.updateProjectionMatrix();
+    // three.js의 범프는 픽셀 단위로 계산돼 해상도가 높을수록 얕아집니다. 1cm당 픽셀 수로 보정합니다.
+    const perCm = renderer.domElement.height / (2 * half * dist);
+    pivot.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const m = o.material as THREE.MeshPhysicalMaterial;
+      if (m.userData.relief) m.bumpScale = m.userData.relief * perCm;
+    });
   };
 
   return {
@@ -513,7 +528,7 @@ export function createStudio(target: HTMLCanvasElement, framing: Framing): Studi
         const one = new THREE.Group();
         one.add(buildSock(look, framing === "packshot"));
         if (worn) {
-          one.add(buildLeg());
+          one.add(buildLeg(SOCK_TOP[look.length]));
           if (worn.type !== "skirt") one.add(buildBottom(worn.type, worn.hex));
         }
         one.position.set(dx, 0, dz);
