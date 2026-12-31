@@ -1,66 +1,67 @@
-export type Purpose = "daily" | "sports" | "gift" | "goods";
-export type Length = "ankle" | "crew" | "mid";
-export type Gauge = "144" | "168" | "200";
-export type Yarn = "cotton" | "tactel" | "mesh" | "pile" | "rib" | "blend";
-export type Feature =
-  | "noPressure"
-  | "antibacterial"
-  | "nonSlip"
-  | "cushion"
-  | "odorProof"
-  | "none";
-export type Design = "basic" | "pattern" | "embroidery" | "tourism";
-export type PatternStyle = "dot" | "stripe" | "character" | "custom";
-export type ColorFamily =
-  | "neutral"
-  | "pastel"
-  | "vivid"
-  | "earth"
-  | "jewel"
-  | "seasonal";
-export type Packaging = "opp" | "gift" | "brandBox";
+export type SockLength = "ankle" | "crew" | "knee";
 
-export interface SelectionState {
-  purpose?: Purpose;
-  length?: Length;
-  gauge?: Gauge;
-  yarn?: Yarn;
-  features: Feature[];
-  design?: Design;
-  patternStyle?: PatternStyle;
-  customPattern?: string; // data URL of user-uploaded logo/character/pattern
-  customPatternName?: string;
-  customMode?: "tile" | "logo" | "fill"; // tile=repeat, logo=single ankle, fill=full-sock scene
-  logoScale?: number; // 0.5–2.0, applies to embroidery + custom-logo placement
-  text?: string;
-  textFont?: "serif" | "sans" | "mono" | "script";
-  textRotation?: number; // degrees
-  textScale?: number; // 0.5–2.5
-  colorFamily?: ColorFamily;
-  mainColor?: string;
-  accentColor?: string;
-  packaging?: Packaging;
-  quantity: number;
-  prompt: string;
+export type SockPattern =
+  | "solid"
+  | "rib"
+  | "sport"
+  | "stripe"
+  | "dot"
+  | "check"
+  | "argyle"
+  | "marl"
+  | "heart";
+
+/** 양말 그림을 그리는 데 필요한 디자인 값 */
+export interface SockLook {
+  length: SockLength;
+  pattern: SockPattern;
+  /** 바탕색 */
+  base: string;
+  /** 무늬색 */
+  accent: string;
+  /** 발목 밴드, 뒤꿈치, 발끝 색. 없으면 바탕색 */
+  trim?: string;
 }
 
-export interface Quote {
-  unitPrice: number;
-  subtotal: number;
-  discountRate: number;
-  discountAmount: number;
-  total: number;
-  leadTimeDays: string;
-  production: string;
+export interface Product extends SockLook {
+  id: string;
+  name: string;
+  price: number;
+  material: string;
+  /** AI가 어울림을 판단할 때 읽는 설명 */
+  styling: string;
+  /** 구매 페이지 주소. 비어 있으면 카드에 "판매 준비 중"으로 표시 */
+  buyUrl?: string;
 }
 
-export interface AIProposal {
-  concept: string;
-  mainColor: string;
-  accentColor: string;
-  colorFamily: ColorFamily;
-  length: Length;
-  design: Design;
-  yarn: Yarn;
-  rationale: string;
+export type BottomType = "long" | "cropped" | "shorts" | "skirt";
+export type ShoeType = "sneakers" | "loafers" | "boots" | "sandals";
+
+export interface Pick {
+  productId: string;
+  reason: string;
+}
+
+export interface OutfitReading {
+  headline: string;
+  summary: string;
+  palette: { name: string; hex: string }[];
+  bottom: { type: BottomType; hex: string };
+  shoes: { type: ShoeType; hex: string };
+  picks: Pick[];
+}
+
+/** 사진에서 다리 아래쪽이 차지하는 세로 범위 (0=맨 위, 1=맨 아래) */
+export interface LegRegion {
+  top: number;
+  bottom: number;
+}
+
+export type TryOnStatus =
+  | { available: true; region: LegRegion }
+  | { available: false; reason: "feet-hidden" | "adults-only" };
+
+export interface RecommendResponse {
+  reading: OutfitReading;
+  tryOn: TryOnStatus;
 }

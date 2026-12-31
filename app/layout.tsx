@@ -1,23 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+import "@fontsource/bagel-fat-one/index.css";
 import "./globals.css";
-import { TransitionProvider } from "@/components/TransitionProvider";
 
 export const metadata: Metadata = {
-  title: "러블리삭스하우스 | Make Your Own Socks",
-  description:
-    "AI가 제안하는 맞춤 양말 — 당신의 빛나는 디자인을 AI와 함께 펼쳐보세요.",
+  title: "러블리삭스하우스 | 오늘 착장에 어울리는 양말",
+  description: "착장 사진을 올리면 어울리는 양말 세 켤레를 골라 신은 모습까지 보여드려요.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = { themeColor: "#ffd0da" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ko">
-      <body>
-        <TransitionProvider>{children}</TransitionProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
