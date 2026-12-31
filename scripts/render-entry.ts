@@ -1,5 +1,5 @@
 import { PRODUCTS, findProduct } from "../lib/catalog";
-import { LOOKS } from "../lib/samples";
+import { SAMPLES } from "../lib/samples";
 import { createStudio, type Framing, type Worn } from "../lib/sock3d";
 import type { SockLook } from "../lib/types";
 
@@ -26,12 +26,12 @@ function shoot(framing: Framing, look: SockLook, worn: Worn | undefined, w: numb
 Object.assign(window, {
   jobs: [
     ...PRODUCTS.filter((p) => !p.photo).map((p) => `products/${p.id}`),
-    ...LOOKS.map((l) => `looks/${l.id}`),
+    ...SAMPLES.map((l) => `looks/${l.id}`),
   ],
   run(job: string) {
     const [kind, id] = job.split("/");
     if (kind === "products") return shoot("packshot", findProduct(id)!, undefined, 1200, 1500);
-    const { reading } = LOOKS.find((l) => l.id === id)!;
-    return shoot("worn", findProduct(reading.picks[0].productId)!, reading.bottom, 1200, 1600);
+    const { picks, outfit } = SAMPLES.find((l) => l.id === id)!;
+    return shoot("worn", findProduct(picks[0].productId)!, outfit.bottom, 1200, 1600);
   },
 });

@@ -1,22 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { findProduct, productImage } from "@/lib/catalog";
-import { LOOKS } from "@/lib/samples";
+import { findProduct, fullName, productImage } from "@/lib/catalog";
+import type { Look } from "@/lib/samples";
+import type { TrendPair } from "@/lib/trends";
 import type { OutfitReading } from "@/lib/types";
 import { Studio3D } from "./Studio3D";
 
-const RUNWAY = ["rib-red", "sport-white", "argyle-mono", "stripe-grey", "marl-charcoal", "rib-ecru"].map(
+const RUNWAY = ["rib-red", "argyle-brown", "rib-aqua", "sport-white", "marl-charcoal", "rib-lime"].map(
   (id) => findProduct(id)!,
 );
 
 interface Props {
+  looks: Look[];
+  pairs: TrendPair[];
+  updatedAt: string;
   error: string | null;
   onFile: (file: File) => void;
   onLook: (reading: OutfitReading) => void;
 }
 
-export function Home({ error, onFile, onLook }: Props) {
+export function Home({ looks, pairs, updatedAt, error, onFile, onLook }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [turn, setTurn] = useState(0);
   const [dragging, setDragging] = useState(false);
@@ -56,7 +60,7 @@ export function Home({ error, onFile, onLook }: Props) {
           framing="hero"
           look={RUNWAY[turn]}
           spin
-          label={RUNWAY[turn].name}
+          label={fullName(RUNWAY[turn])}
           fallback={productImage(RUNWAY[turn])}
         />
         <div className="hero-foot">
@@ -89,12 +93,36 @@ export function Home({ error, onFile, onLook }: Props) {
         </div>
       </section>
 
+      <section aria-labelledby="pairs-title">
+        <header className="section-title">
+          <h2 id="pairs-title">지금의 배색</h2>
+          <p>{updatedAt.replaceAll("-", ".")} 기준</p>
+        </header>
+        <ul className="pairs">
+          {pairs.map(({ a, b, note, source }) => (
+            <li key={a.hex + b.hex}>
+              <div className="pair" aria-hidden="true">
+                <span style={{ background: a.hex }} />
+                <span style={{ background: b.hex }} />
+              </div>
+              <h3>
+                {a.name}, {b.name}
+              </h3>
+              <p>{note}</p>
+              <a href={source.url} target="_blank" rel="noreferrer">
+                {source.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="looks-title">
         <h2 id="looks-title" className="section-title">
           사진 없이 보기
         </h2>
         <ul className="looks">
-          {LOOKS.map(({ id, label, reading }) => (
+          {looks.map(({ id, label, reading }) => (
             <li key={id}>
               <button onClick={() => onLook(reading)}>
                 <img src={`/looks/${id}.webp`} width={1200} height={1600} alt="" loading="lazy" />

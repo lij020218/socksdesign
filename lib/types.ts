@@ -21,31 +21,76 @@ export interface SockLook {
   trim?: string;
 }
 
+/** 디자인 하나의 색 하나. 추천, 착용 이미지, 구매의 단위입니다. */
 export interface Product extends SockLook {
   id: string;
+  designId: string;
   name: string;
+  colorName: string;
   price: number;
   material: string;
   /** AI가 어울림을 판단할 때 읽는 설명 */
   styling: string;
-  /** 실제 상품 사진 경로(public 기준). 없으면 렌더링한 /products/{id}.webp */
   photo?: string;
-  /** 구매 페이지 주소. 비어 있으면 카드에 "판매 준비 중"으로 표시 */
   buyUrl?: string;
 }
 
 export type BottomType = "long" | "cropped" | "shorts" | "skirt";
 
-export interface Pick {
+export const GARMENT_PARTS = ["outer", "top", "dress", "accessory", "bag", "bottom", "shoes"] as const;
+export type GarmentPart = (typeof GARMENT_PARTS)[number];
+
+/** 사진에서 읽은 옷 한 벌 */
+export interface Garment {
+  part: GarmentPart;
+  /** 예: "차콜 울 코트" */
+  name: string;
+  hex: string;
+  /** 무늬나 로고가 눈에 띄는 옷인지 */
+  patterned: boolean;
+}
+
+export type Mood = "formal" | "smart" | "casual" | "sporty";
+export type Weather = "warm" | "mild" | "cold";
+
+export interface Outfit {
+  garments: Garment[];
+  mood: Mood;
+  weather: Weather;
+  bottom: { type: BottomType; hex: string };
+}
+
+export interface Source {
+  name: string;
+  url: string;
+}
+
+export type Relation = "tonal" | "echo" | "family" | "neutral" | "accent" | "contrast" | "trend" | "mixed";
+
+/** 이 착장에서 양말 색이 하는 일. 색을 실제로 계산해 정합니다. */
+export interface Pairing {
+  relation: Relation;
+  label: string;
+  note: string;
+  /** 색과 무늬가 실제로 맞을 때만 붙는 트렌드 근거 */
+  trend?: { text: string; source: Source };
+}
+
+export interface Colorway {
   productId: string;
+  pairing: Pairing;
+}
+
+export interface Pick extends Colorway {
   reason: string;
+  /** 같은 디자인의 다른 색. 이 착장에 어울리는 순서 */
+  colors: Colorway[];
 }
 
 export interface OutfitReading {
   headline: string;
   summary: string;
-  palette: { name: string; hex: string }[];
-  bottom: { type: BottomType; hex: string };
+  outfit: Outfit;
   picks: Pick[];
 }
 

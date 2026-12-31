@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CATALOG_IS_SAMPLE, findProduct, productImage } from "@/lib/catalog";
+import { CATALOG_IS_SAMPLE, findProduct, fullName, productImage } from "@/lib/catalog";
 import type { Product, RecommendResponse } from "@/lib/types";
+import { ColorStack } from "./ColorStack";
 import { ProductCard } from "./ProductCard";
 import { Studio3D } from "./Studio3D";
 
@@ -24,6 +25,9 @@ interface Props {
 export function Result({ photo, result, tryOns, selectedId, onSelect, onRetry, onReset }: Props) {
   const { reading } = result;
   const selected = findProduct(selectedId)!;
+  /** 카드마다 지금 보고 있는 색 */
+  const [shown, setShown] = useState(() => reading.picks.map((p) => p.productId));
+  const pairing = reading.picks.flatMap((p) => p.colors).find((c) => c.productId === selectedId)!.pairing;
 
   return (
     <main className="result">
@@ -41,8 +45,8 @@ export function Result({ photo, result, tryOns, selectedId, onSelect, onRetry, o
             <Studio3D
               framing="worn"
               look={selected}
-              worn={reading.bottom}
-              label={`${selected.name} 착용 모습`}
+              worn={reading.outfit.bottom}
+              label={`${fullName(selected)} 착용 모습`}
               fallback={productImage(selected)}
             />
             {photo && !result.tryOn.available && (
@@ -63,24 +67,21 @@ export function Result({ photo, result, tryOns, selectedId, onSelect, onRetry, o
         <header className="reading">
           <h1>{reading.headline}</h1>
           <p>{reading.summary}</p>
-          <ul className="palette" aria-label="착장 색">
-            {reading.palette.map((c) => (
-              <li key={c.name + c.hex}>
-                <span style={{ background: c.hex }} />
-                {c.name}
-              </li>
-            ))}
-          </ul>
         </header>
 
+        <ColorStack garments={reading.outfit.garments} sock={selected} pairing={pairing} />
+
         <section className="cards" aria-label="추천 양말">
-          {reading.picks.map(({ productId, reason }) => (
+          {reading.picks.map((pick, i) => (
             <ProductCard
-              key={productId}
-              product={findProduct(productId)!}
-              reason={reason}
-              selected={productId === selectedId}
-              onSelect={() => onSelect(productId)}
+              key={pick.productId}
+              pick={pick}
+              product={findProduct(shown[i])!}
+              selected={shown[i] === selectedId}
+              onSelect={(id) => {
+                setShown((all) => all.map((v, k) => (k === i ? id : v)));
+                onSelect(id);
+              }}
             />
           ))}
         </section>
@@ -115,7 +116,7 @@ function PhotoStage({
         <img
           className="stage-photo"
           src={before ? photo : state.image}
-          alt={before ? "올린 착장 사진" : `${product.name} 착용 모습`}
+          alt={before ? "올린 착장 사진" : `${fullName(product)} 착용 모습`}
         />
         <div className="stage-bar">
           <div className="toggle" role="group" aria-label="비교해서 보기">
@@ -145,7 +146,7 @@ function PhotoStage({
           </>
         ) : (
           <>
-            <p>{product.name}, 신겨보는 중입니다. 1분 정도 걸릴 수 있습니다.</p>
+            <p>{fullName(product)}, 신겨보는 중입니다. 1분 정도 걸릴 수 있습니다.</p>
             <span className="bar" aria-hidden="true" />
           </>
         )}

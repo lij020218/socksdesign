@@ -1,4 +1,16 @@
-import type { OutfitReading } from "./types";
+import { findProduct } from "./catalog";
+import { colorsFor, rank } from "./match";
+import type { TrendReport } from "./trends";
+import type { Outfit, OutfitReading } from "./types";
+
+interface Sample {
+  id: string;
+  label: string;
+  headline: string;
+  summary: string;
+  outfit: Outfit;
+  picks: { productId: string; reason: string }[];
+}
 
 export interface Look {
   id: string;
@@ -7,85 +19,80 @@ export interface Look {
 }
 
 /** 사진 없이 결과 화면을 볼 수 있는 예시 룩. 이미지는 public/looks/{id}.webp */
-export const LOOKS: Look[] = [
+export const SAMPLES: Sample[] = [
   {
     id: "black-slacks",
     label: "블랙 슬랙스",
-    reading: {
-      headline: "블랙 와이드 슬랙스",
-      summary: "검은 선 하나로 곧게 떨어지는 착장입니다.",
-      palette: [
-        { name: "블랙", hex: "#1D1E22" },
-        { name: "차콜", hex: "#4A4C53" },
-      ],
+    headline: "블랙 와이드 슬랙스",
+    summary: "검은 선 하나로 곧게 떨어지는 착장입니다.",
+    outfit: {
+      garments: [{ part: "bottom", name: "블랙 와이드 슬랙스", hex: "#1D1E22", patterned: false }],
+      mood: "smart",
+      weather: "cold",
       bottom: { type: "long", hex: "#1D1E22" },
-      picks: [
-        {
-          productId: "rib-red",
-          reason: "검은 밑단 아래로 붉은색이 한 뼘만 보여 착장의 유일한 색이 됩니다.",
-        },
-        {
-          productId: "fine-black",
-          reason: "슬랙스에서 발끝까지 이어지는 검은 선을 끊지 않습니다.",
-        },
-        {
-          productId: "dot-black",
-          reason: "걸을 때만 드러나는 작은 도트가 격식을 지키면서 변화를 줍니다.",
-        },
-      ],
     },
+    picks: [
+      { productId: "rib-sky", reason: "검은 밑단 아래로 옅은 하늘색이 드러나 무거운 선을 가볍게 끊습니다." },
+      { productId: "fine-black", reason: "슬랙스에서 발끝까지 이어지는 검은 선을 끊지 않습니다." },
+      { productId: "rib-red", reason: "검은 밑단 아래로 보이는 붉은색이 착장의 유일한 색이 됩니다." },
+    ],
   },
   {
     id: "grey-skirt",
     label: "그레이 스커트",
-    reading: {
-      headline: "그레이 울 스커트",
-      summary: "채도를 뺀 그레이로 차분하게 정리한 착장입니다.",
-      palette: [
-        { name: "그레이", hex: "#77797F" },
-        { name: "라이트 그레이", hex: "#C9C9C6" },
-      ],
+    headline: "그레이 울 스커트",
+    summary: "채도를 뺀 그레이로 차분하게 정리한 착장입니다.",
+    outfit: {
+      garments: [{ part: "bottom", name: "그레이 울 스커트", hex: "#77797F", patterned: false }],
+      mood: "smart",
+      weather: "cold",
       bottom: { type: "skirt", hex: "#77797F" },
-      picks: [
-        {
-          productId: "sport-white",
-          reason: "단정한 스커트에 스포츠 삭스를 섞어 긴장을 풀어줍니다.",
-        },
-        {
-          productId: "rib-ecru",
-          reason: "차가운 그레이에 따뜻한 에크루를 더해 인상을 부드럽게 합니다.",
-        },
-        {
-          productId: "argyle-mono",
-          reason: "클래식한 스커트의 인상을 무채색 아가일로 끝까지 밀고 갑니다.",
-        },
-      ],
     },
+    picks: [
+      { productId: "long-burgundy", reason: "차가운 그레이 아래로 깊은 버건디를 길게 올려 온도를 더합니다." },
+      { productId: "argyle-mono", reason: "스커트의 그레이를 무채색 아가일로 발끝까지 이어갑니다." },
+      { productId: "sport-blue", reason: "단정한 그레이 스커트에 푸른 선 두 개로 긴장을 풀어줍니다." },
+    ],
   },
   {
     id: "raw-denim",
     label: "로 데님",
-    reading: {
-      headline: "크롭 로 데님",
-      summary: "짙은 인디고 데님을 짧게 끊어 발목을 드러낸 착장입니다.",
-      palette: [
-        { name: "인디고", hex: "#25324A" },
-      ],
+    headline: "크롭 로 데님",
+    summary: "짙은 인디고 데님을 짧게 끊어 발목을 드러낸 착장입니다.",
+    outfit: {
+      garments: [{ part: "bottom", name: "크롭 로 데님", hex: "#25324A", patterned: false }],
+      mood: "casual",
+      weather: "mild",
       bottom: { type: "cropped", hex: "#25324A" },
-      picks: [
-        {
-          productId: "rib-ecru",
-          reason: "짙은 인디고와 대비되면서도 흰색보다 부드럽게 이어집니다.",
-        },
-        {
-          productId: "marl-charcoal",
-          reason: "데님의 거친 표면과 울 멜란지의 질감이 자연스럽게 맞습니다.",
-        },
-        {
-          productId: "stripe-grey",
-          reason: "짧은 밑단 아래로 스트라이프가 온전히 보여 발목에 시선이 갑니다.",
-        },
-      ],
     },
+    picks: [
+      { productId: "rib-red", reason: "짙은 인디고 위에서 붉은색이 또렷하게 살아납니다." },
+      { productId: "rib-ecru", reason: "인디고와 대비되면서도 흰색보다 부드럽게 이어집니다." },
+      { productId: "argyle-brown", reason: "브라운과 하늘색이 섞인 무늬가 데님의 푸른색을 받아줍니다." },
+    ],
   },
 ];
+
+export function sampleLooks(trends: TrendReport): Look[] {
+  return SAMPLES.map(({ id, label, headline, summary, outfit, picks }) => {
+    const ranked = rank(outfit, trends);
+    return {
+      id,
+      label,
+      reading: {
+        headline,
+        summary,
+        outfit,
+        picks: picks.map(({ productId, reason }) => {
+          const colors = colorsFor(findProduct(productId)!, ranked);
+          return {
+            productId,
+            reason,
+            pairing: colors[0].pairing,
+            colors: colors.filter((c) => c.productId === productId || !picks.some((p) => p.productId === c.productId)),
+          };
+        }),
+      },
+    };
+  });
+}

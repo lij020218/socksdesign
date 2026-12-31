@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { postJson, preparePhoto } from "@/lib/photo";
+import type { Look } from "@/lib/samples";
+import type { TrendPair } from "@/lib/trends";
 import type { LegRegion, OutfitReading, RecommendResponse } from "@/lib/types";
 import { Home } from "./Home";
 import { Result, type TryOnState } from "./Result";
@@ -16,7 +18,13 @@ const message = (err: unknown) =>
     ? "연결이 끊겼습니다. 인터넷을 확인하고 다시 시도해 주세요."
     : err.message;
 
-export function Stylist() {
+interface Props {
+  looks: Look[];
+  pairs: TrendPair[];
+  updatedAt: string;
+}
+
+export function Stylist(trendProps: Props) {
   const [view, setView] = useState<View>({ name: "home", error: null });
   const [selectedId, setSelectedId] = useState("");
   const [tryOns, setTryOns] = useState<Record<string, TryOnState | undefined>>({});
@@ -105,7 +113,7 @@ export function Stylist() {
         </header>
       )}
 
-      {view.name === "home" && <Home error={view.error} onFile={onFile} onLook={onLook} />}
+      {view.name === "home" && <Home {...trendProps} error={view.error} onFile={onFile} onLook={onLook} />}
 
       {view.name === "reading" && (
         <main className="waiting">
