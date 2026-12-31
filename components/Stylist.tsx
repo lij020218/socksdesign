@@ -1,22 +1,43 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { postJson, preparePhoto } from "@/lib/photo";
+import { frameOnPerson, postJson, preparePhoto, regionIn } from "@/lib/photo";
 import type { Look } from "@/lib/samples";
+import { type ShoeChoice, withShoes } from "@/lib/shoes";
 import type { TrendPair } from "@/lib/trends";
-import type { LegRegion, OutfitReading, RecommendResponse } from "@/lib/types";
+import type { Outfit, OutfitReading, Pick, ReadResponse } from "@/lib/types";
 import { Home } from "./Home";
 import { Result, type TryOnState } from "./Result";
+import { ShoePicker } from "./ShoePicker";
+
+/** 사람 둘레로 자른 사진과, 그 사진 기준으로 옮긴 읽기 결과 */
+export interface Shot extends ReadResponse {
+  photo: string;
+  /** 사람의 가로 중심 */
+  center: number;
+}
 
 type View =
   | { name: "home"; error: string | null }
-  | { name: "reading"; photo: string }
-  | { name: "result"; photo: string | null; result: RecommendResponse };
+  | { name: "waiting"; photo: string; label: string }
+  | { name: "shoes"; shot: Shot; seen: boolean }
+  | { name: "result"; shot: Shot | null; reading: OutfitReading };
 
 const message = (err: unknown) =>
   err instanceof TypeError || !(err instanceof Error)
     ? "연결이 끊겼습니다. 인터넷을 확인하고 다시 시도해 주세요."
     : err.message;
+
+async function frame(file: File, read: ReadResponse): Promise<Shot> {
+  const box = read.person ? await frameOnPerson(file, read.person) : { left: 0, top: 0, right: 1, bottom: 1 };
+  const middle = read.person ? (read.person.left + read.person.right) / 2 : 0.5;
+  return {
+    ...read,
+    photo: await preparePhoto(file, box),
+    center: (middle - box.left) / (box.right - box.left),
+    tryOn: read.tryOn.available ? { ...read.tryOn, region: regionIn(box, read.tryOn.region) } : read.tryOn,
+  };
+}
 
 interface Props {
   looks: Look[];
@@ -42,21 +63,40 @@ export function Stylist(trendProps: Props) {
     window.scrollTo(0, 0);
   }, [view.name]);
 
-  const wear = async (photo: string, region: LegRegion, productId: string) => {
+  const wear = async ({ photo, tryOn }: Shot, productId: string) => {
+    if (!tryOn.available) return;
+    const status = tryOns[productId]?.status;
+    if (status === "done" || status === "loading") return;
     const { signal } = session.current;
     const set = (s: TryOnState) => {
       if (!signal.aborted) setTryOns((all) => ({ ...all, [productId]: s }));
     };
     set({ status: "loading" });
     try {
-      const { image } = await postJson<{ image: string }>(
-        "/api/try-on",
-        { photo, region, productId },
-        signal,
-      );
+      const { region, shod } = tryOn;
+      const { image } = await postJson<{ image: string }>("/api/try-on", { photo, region, shod, productId }, signal);
       set({ status: "done", image });
     } catch (err) {
       set({ status: "failed", message: message(err) });
+    }
+  };
+
+  const recommend = async (shot: Shot, outfit: Outfit) => {
+    const { signal } = session.current;
+    setView({ name: "waiting", photo: shot.photo, label: "양말을 고르고 있습니다" });
+    try {
+      const { picks } = await postJson<{ picks: Pick[] }>("/api/recommend", { photo: shot.photo, outfit }, signal);
+      if (signal.aborted) return;
+      const first = picks[0].productId;
+      setSelectedId(first);
+      setView({
+        name: "result",
+        shot,
+        reading: { headline: shot.headline, summary: shot.summary, outfit, picks },
+      });
+      if (shot.tryOn.available && !shot.tryOn.askAdult) wear(shot, first);
+    } catch (err) {
+      if (!signal.aborted) setView({ name: "home", error: message(err) });
     }
   };
 
@@ -70,13 +110,12 @@ export function Stylist(trendProps: Props) {
       return;
     }
     if (signal.aborted) return;
-    setView({ name: "reading", photo });
+    setView({ name: "waiting", photo, label: "착장을 보고 있습니다" });
     try {
-      const result = await postJson<RecommendResponse>("/api/recommend", { photo }, signal);
-      const first = result.reading.picks[0].productId;
-      setSelectedId(first);
-      setView({ name: "result", photo, result });
-      if (result.tryOn.available) wear(photo, result.tryOn.region, first);
+      const shot = await frame(file, await postJson<ReadResponse>("/api/read", { photo }, signal));
+      if (signal.aborted) return;
+      if (shot.outfit.garments.some((g) => g.part === "shoes")) await recommend(shot, shot.outfit);
+      else setView({ name: "shoes", shot, seen: false });
     } catch (err) {
       if (!signal.aborted) setView({ name: "home", error: message(err) });
     }
@@ -85,22 +124,12 @@ export function Stylist(trendProps: Props) {
   const onLook = (reading: OutfitReading) => {
     restart();
     setSelectedId(reading.picks[0].productId);
-    setView({
-      name: "result",
-      photo: null,
-      result: { reading, tryOn: { available: false, reason: "feet-hidden" } },
-    });
+    setView({ name: "result", shot: null, reading });
   };
 
   const goHome = () => {
     restart();
     setView({ name: "home", error: null });
-  };
-
-  const tryOnSelected = (id: string) => {
-    if (view.name === "result" && view.photo && view.result.tryOn.available) {
-      wear(view.photo, view.result.tryOn.region, id);
-    }
   };
 
   return (
@@ -115,12 +144,12 @@ export function Stylist(trendProps: Props) {
 
       {view.name === "home" && <Home {...trendProps} error={view.error} onFile={onFile} onLook={onLook} />}
 
-      {view.name === "reading" && (
+      {view.name === "waiting" && (
         <main className="waiting">
           <img src={view.photo} alt="올린 착장 사진" />
           <div className="stage-bar" role="status">
             <span className="bar" aria-hidden="true" />
-            <h1>착장을 보고 있습니다</h1>
+            <h1>{view.label}</h1>
             <button className="link" onClick={goHome}>
               취소
             </button>
@@ -128,19 +157,45 @@ export function Stylist(trendProps: Props) {
         </main>
       )}
 
+      {view.name === "shoes" && (
+        <ShoePicker
+          photo={view.shot.photo}
+          seen={view.seen}
+          onDone={(choice: ShoeChoice) => recommend(view.shot, withShoes(view.shot.outfit, choice))}
+        />
+      )}
+
       {view.name === "result" && (
         <Result
-          photo={view.photo}
-          result={view.result}
+          shot={view.shot}
+          reading={view.reading}
           tryOns={tryOns}
           selectedId={selectedId}
           onSelect={(id) => {
             setSelectedId(id);
-            const status = tryOns[id]?.status;
-            if (status !== "done" && status !== "loading") tryOnSelected(id);
+            if (view.shot?.tryOn.available && !view.shot.tryOn.askAdult) wear(view.shot, id);
             if (matchMedia("(max-width: 860px)").matches) window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          onRetry={() => tryOnSelected(selectedId)}
+          onRetry={() => view.shot && wear(view.shot, selectedId)}
+          onAdult={(adult) => {
+            if (!view.shot?.tryOn.available) return;
+            const shot: Shot = {
+              ...view.shot,
+              tryOn: adult
+                ? { ...view.shot.tryOn, askAdult: false }
+                : { available: false, reason: "adults-only" },
+            };
+            setView({ ...view, shot });
+            if (adult) wear(shot, selectedId);
+          }}
+          onShoes={() =>
+            view.shot &&
+            setView({
+              name: "shoes",
+              shot: view.shot,
+              seen: view.reading.outfit.garments.some((g) => g.part === "shoes"),
+            })
+          }
           onReset={goHome}
         />
       )}

@@ -30,6 +30,7 @@ export const SAMPLES: Sample[] = [
       mood: "smart",
       weather: "cold",
       bottom: { type: "long", hex: "#1D1E22" },
+      shoe: null,
     },
     picks: [
       { productId: "rib-sky", reason: "검은 밑단 아래로 옅은 하늘색이 드러나 무거운 선을 가볍게 끊습니다." },
@@ -47,6 +48,7 @@ export const SAMPLES: Sample[] = [
       mood: "smart",
       weather: "cold",
       bottom: { type: "skirt", hex: "#77797F" },
+      shoe: null,
     },
     picks: [
       { productId: "long-burgundy", reason: "차가운 그레이 아래로 깊은 버건디를 길게 올려 온도를 더합니다." },
@@ -64,6 +66,7 @@ export const SAMPLES: Sample[] = [
       mood: "casual",
       weather: "mild",
       bottom: { type: "cropped", hex: "#25324A" },
+      shoe: null,
     },
     picks: [
       { productId: "rib-red", reason: "짙은 인디고 위에서 붉은색이 또렷하게 살아납니다." },

@@ -35,7 +35,8 @@ export interface Product extends SockLook {
   buyUrl?: string;
 }
 
-export type BottomType = "long" | "cropped" | "shorts" | "skirt";
+export const BOTTOMS = ["long", "cropped", "shorts", "skirt"] as const;
+export type BottomType = (typeof BOTTOMS)[number];
 
 export const GARMENT_PARTS = ["outer", "top", "dress", "accessory", "bag", "bottom", "shoes"] as const;
 export type GarmentPart = (typeof GARMENT_PARTS)[number];
@@ -50,14 +51,20 @@ export interface Garment {
   patterned: boolean;
 }
 
-export type Mood = "formal" | "smart" | "casual" | "sporty";
-export type Weather = "warm" | "mild" | "cold";
+export const MOODS = ["formal", "smart", "casual", "sporty"] as const;
+export type Mood = (typeof MOODS)[number];
+export const SHOE_TYPES = ["sneakers", "loafers", "dress", "boots", "flats", "sandals"] as const;
+export type ShoeType = (typeof SHOE_TYPES)[number];
+export const WEATHERS = ["warm", "mild", "cold"] as const;
+export type Weather = (typeof WEATHERS)[number];
 
 export interface Outfit {
   garments: Garment[];
   mood: Mood;
   weather: Weather;
   bottom: { type: BottomType; hex: string };
+  /** 사진에서 읽었거나 손님이 알려준 신발. 모르면 null (색은 garments의 shoes에 있습니다) */
+  shoe: ShoeType | null;
 }
 
 export interface Source {
@@ -100,11 +107,28 @@ export interface LegRegion {
   bottom: number;
 }
 
+/** 사진에서 사람이 차지하는 범위 (0~1) */
+export interface Box extends LegRegion {
+  left: number;
+  right: number;
+}
+
 export type TryOnStatus =
-  | { available: true; region: LegRegion }
+  | {
+      available: true;
+      region: LegRegion;
+      /** 사진 속 발에 신발을 신고 있는지 */
+      shod: boolean;
+      /** 나이를 사진으로 판단할 수 없어 성인인지 물어봐야 하는지 */
+      askAdult: boolean;
+    }
   | { available: false; reason: "feet-hidden" | "adults-only" };
 
-export interface RecommendResponse {
-  reading: OutfitReading;
+/** 사진을 읽은 결과. 추천은 신발까지 확인한 뒤에 합니다. */
+export interface ReadResponse {
+  headline: string;
+  summary: string;
+  outfit: Outfit;
+  person: Box | null;
   tryOn: TryOnStatus;
 }

@@ -1,7 +1,18 @@
 import { PRODUCTS } from "./catalog";
 import { type Lch, distance, hueGap, isNeutral, lch, sameColor } from "./color";
 import type { TrendReport } from "./trends";
-import type { Colorway, Garment, GarmentPart, Outfit, Pairing, Product, Relation } from "./types";
+import type {
+  Colorway,
+  Garment,
+  GarmentPart,
+  Outfit,
+  Pairing,
+  Product,
+  Relation,
+  ShoeType,
+  SockLength,
+  SockPattern,
+} from "./types";
 
 /** 양말 색과 만나는 정도. 바로 맞닿는 하의와 신발이 가장 큽니다. */
 const WEIGHT: Record<GarmentPart, number> = {
@@ -130,8 +141,18 @@ function pair(p: Product, garments: Read[], warm: boolean, trends: TrendReport):
   };
 }
 
-function fit(p: Product, { mood, weather, bottom, garments }: Outfit): number {
-  let s = 0;
+/** 신발마다 잘 맞는 조직, 무늬, 길이 */
+const SHOE_FIT: Record<ShoeType, Partial<Record<SockPattern | SockLength, number>>> = {
+  sneakers: { sport: 1.5, ankle: 0.5, solid: -1.5, dot: -1 },
+  loafers: { argyle: 1.2, solid: 0.5, rib: 0.5, sport: -0.5, ankle: -1 },
+  dress: { solid: 2, dot: 1, sport: -4, marl: -2, ankle: -2 },
+  boots: { marl: 1.2, rib: 0.3, ankle: -4 },
+  flats: { solid: 1, rib: 0.5, sport: -0.5, marl: -2 },
+  sandals: { rib: 0.8, sport: 0.8, dot: -1, marl: -2 },
+};
+
+function fit(p: Product, { mood, weather, bottom, garments, shoe }: Outfit): number {
+  let s = shoe ? (SHOE_FIT[shoe][p.pattern] ?? 0) + (SHOE_FIT[shoe][p.length] ?? 0) : 0;
   const bare = bottom.type === "skirt" || bottom.type === "shorts";
   if (p.length === "knee") s += bare ? 1 : -9;
   if (p.length === "ankle") s += weather === "warm" && bottom.type !== "long" ? 1.5 : -4;

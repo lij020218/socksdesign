@@ -9,10 +9,10 @@ import { IMAGE_MODEL, UserError, openai, parsePhoto, respond } from "@/lib/opena
 export const runtime = "nodejs";
 export const maxDuration = 180;
 
-const PROMPT = (length: string) => `Image 1 is a photo of an adult's lower legs and shoes. Image 2 is the product photo of a pair of socks.
+const PROMPT = (length: string, shod: boolean) => `Image 1 is a photo of an adult's lower legs and ${shod ? "shoes" : "feet, without shoes"}. Image 2 is the product photo of a pair of socks.
 Edit image 1 so the person is wearing the socks from image 2.
 - Match the sock color, pattern, stripe placement and knit texture of image 2 exactly. Sock height: ${length}.
-- The socks sit naturally inside the shoes, with realistic folds, and the same lighting, grain and focus as image 1.
+- ${shod ? "The socks sit naturally inside the shoes" : "Replace any socks already worn, on both feet. Keep the feet without shoes"}, with realistic folds, and the same lighting, grain and focus as image 1.
 - If long trousers fully cover the ankle, let the hem ride up a few centimeters, only enough to show the socks.
 - Keep everything else identical: framing, scale, pose, leg shape, trousers or skirt, shoes, floor and background. The top edge of the image must line up with the original.
 - Do not add text, logos, people or objects.`;
@@ -53,7 +53,7 @@ export function POST(req: Request) {
         await toFile(legs, "legs.png", { type: "image/png" }),
         await toFile(sock, "socks.png", { type: "image/png" }),
       ],
-      prompt: PROMPT(`${LENGTH_EN[product.length]} (${LENGTH_LABEL[product.length]})`),
+      prompt: PROMPT(`${LENGTH_EN[product.length]} (${LENGTH_LABEL[product.length]})`, body.shod !== false),
       size: `${strip.size.width}x${strip.size.height}`,
       quality: "medium",
       n: 1,
